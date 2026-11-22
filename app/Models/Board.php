@@ -17,6 +17,22 @@ class Board extends Model
     /** @use HasFactory<BoardFactory> */
     use HasFactory;
 
+    /**
+     * The colours a board can have, as Tailwind classes. Written out in full, so Tailwind finds them.
+     */
+    public const COLORS = [
+        'blue' => 'bg-blue-500',
+        'emerald' => 'bg-emerald-500',
+        'amber' => 'bg-amber-500',
+        'rose' => 'bg-rose-500',
+        'violet' => 'bg-violet-500',
+    ];
+
+    public function swatch(): string
+    {
+        return self::COLORS[$this->color] ?? self::COLORS['blue'];
+    }
+
     /** @return BelongsTo<User, $this> */
     public function owner(): BelongsTo
     {

@@ -32,6 +32,7 @@ new #[Title('Boards')] class extends Component
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         @forelse ($this->boards as $board)
             <div wire:key="board-{{ $board->id }}" class="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+                <div class="h-16 {{ $board->swatch() }}"></div>
                 <div class="flex flex-col gap-3 p-4">
                     <flux:heading size="lg">{{ $board->name }}</flux:heading>
                     <flux:text>
