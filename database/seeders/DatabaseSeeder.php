@@ -15,11 +15,19 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Pamoja Digital, a small agency in Dar es Salaam. Everyone's password is "password".
+        $team = [
+            'Neema Mushi' => 'neema@ubao.test',
+            'Daudi Kweka' => 'daudi@ubao.test',
+            'Halima Said' => 'halima@ubao.test',
+            'Joseph Massawe' => 'joseph@ubao.test',
+            'Rehema Mbwana' => 'rehema@ubao.test',
+            'Salma Ngowi' => 'salma@ubao.test',
+            'Elia Mrisho' => 'elia@ubao.test',
+        ];
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        foreach ($team as $name => $email) {
+            User::factory()->create(['name' => $name, 'email' => $email]);
+        }
     }
 }
