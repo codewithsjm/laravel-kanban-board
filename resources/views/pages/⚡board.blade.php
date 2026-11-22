@@ -240,6 +240,7 @@ new #[Title('Board')] class extends Component
     public function moveColumn(int $columnId, int $position): void
     {
         $this->authorize('update', $this->board);
+        abort_if($this->filtering(), 422);
         $this->board->moveColumn($this->board->columns()->findOrFail($columnId), $position);
         $this->changed();
     }
@@ -247,6 +248,7 @@ new #[Title('Board')] class extends Component
     public function moveCard(int $cardId, int $position, int $columnId): void
     {
         $this->authorize('update', $this->board);
+        abort_if($this->filtering(), 422);
         $card = $this->board->cards()->findOrFail($cardId);
         $column = $this->board->columns()->findOrFail($columnId);
         $from = $card->column;
@@ -307,6 +309,7 @@ new #[Title('Board')] class extends Component
     </div>
 
     @php($canEdit = auth()->user()->can('update', $board))
+    @php($canSort = $canEdit && ! $this->filtering())
 
     <div class="flex flex-wrap items-center gap-2">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" size="sm" :placeholder="__('Search cards')" class="max-w-56" clearable />
@@ -334,10 +337,13 @@ new #[Title('Board')] class extends Component
 
         @if ($this->filtering())
             <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="clearFilters">{{ __('Clear') }}</flux:button>
+            <flux:text size="sm">
+                {{ __('Showing :shown of :total cards', ['shown' => $this->columns->sum(fn ($column) => $column->cards->count()), 'total' => $board->cards()->count()]) }}
+            </flux:text>
         @endif
     </div>
 
-    <div wire:sort.ghost="moveColumn" wire:sort:config="{ forceFallback: true, disabled: {{ $canEdit ? 'false' : 'true' }} }" class="flex items-start gap-4 overflow-x-auto pb-4 select-none">
+    <div wire:sort.ghost="moveColumn" wire:sort:config="{ forceFallback: true, disabled: {{ $canSort ? 'false' : 'true' }} }" class="flex items-start gap-4 overflow-x-auto pb-4 select-none">
         @foreach ($this->columns as $column)
             <div wire:key="column-{{ $column->id }}" wire:sort:item="{{ $column->id }}" class="flex w-56 shrink-0 flex-col gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-900">
                 <div wire:sort:handle x-data="{ editing: false, name: @js($column->name) }" class="flex cursor-grab items-center justify-between gap-2 px-1">
@@ -364,7 +370,7 @@ new #[Title('Board')] class extends Component
 
                 <div
                     wire:sort.ghost="moveCard"
-                    wire:sort:config="{ forceFallback: true, disabled: {{ $canEdit ? 'false' : 'true' }} }"
+                    wire:sort:config="{ forceFallback: true, disabled: {{ $canSort ? 'false' : 'true' }} }"
                     wire:sort:group="cards"
                     wire:sort:group-id="{{ $column->id }}"
                     class="flex min-h-10 flex-col gap-2"
