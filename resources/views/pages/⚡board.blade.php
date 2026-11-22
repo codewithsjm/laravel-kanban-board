@@ -53,6 +53,15 @@ new #[Title('Board')] class extends Component
 
         $this->reset('newColumn');
     }
+
+    public function renameColumn(int $columnId, string $name): void
+    {
+        $name = trim($name);
+
+        if ($name !== '' && mb_strlen($name) <= 40) {
+            $this->board->columns()->findOrFail($columnId)->update(['name' => $name]);
+        }
+    }
 };
 ?>
 
@@ -73,8 +82,25 @@ new #[Title('Board')] class extends Component
     <div class="flex items-start gap-4 overflow-x-auto pb-4">
         @foreach ($this->columns as $column)
             <div wire:key="column-{{ $column->id }}" class="flex w-56 shrink-0 flex-col gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-900">
-                <div class="flex items-center justify-between gap-2 px-1">
-                    <h3 class="text-sm font-semibold text-zinc-800 dark:text-white">{{ $column->name }}</h3>
+                <div x-data="{ editing: false, name: @js($column->name) }" class="flex items-center justify-between gap-2 px-1">
+                    <h3
+                        x-show="! editing"
+                        x-on:dblclick="editing = true; $nextTick(() => $refs.name.select())"
+                        class="cursor-text text-sm font-semibold text-zinc-800 dark:text-white"
+                        title="{{ __('Double-click to rename') }}"
+                    >
+                        {{ $column->name }}
+                    </h3>
+                    <input
+                        x-show="editing"
+                        x-cloak
+                        x-ref="name"
+                        x-model="name"
+                        x-on:keydown.enter="editing = false; $wire.renameColumn({{ $column->id }}, name)"
+                        x-on:keydown.escape="editing = false"
+                        x-on:blur="editing = false"
+                        class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm font-semibold dark:border-zinc-600 dark:bg-zinc-800"
+                    />
                     <flux:badge size="sm">{{ $column->cards->count() }}</flux:badge>
                 </div>
 
