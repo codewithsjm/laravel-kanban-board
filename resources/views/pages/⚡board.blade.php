@@ -116,6 +116,26 @@ new #[Title('Board')] class extends Component
         $this->reset('inviteEmail', 'inviteRole');
     }
 
+    public function changeRole(int $userId, string $role): void
+    {
+        $this->authorize('manageMembers', $this->board);
+
+        $role = Role::from($role);
+        abort_if($role === Role::Owner || $userId === $this->board->user_id, 403); // one owner, and they stay
+
+        $this->board->members()->updateExistingPivot($userId, ['role' => $role]);
+        $this->board->load('members');
+    }
+
+    public function removeMember(int $userId): void
+    {
+        $this->authorize('manageMembers', $this->board);
+        abort_if($userId === $this->board->user_id, 403);
+
+        $this->board->members()->detach($userId);
+        $this->board->load('members');
+    }
+
     public function moveColumn(int $columnId, int $position): void
     {
         $this->authorize('update', $this->board);
@@ -291,7 +311,16 @@ new #[Title('Board')] class extends Component
                             <div class="text-sm font-medium text-zinc-800 dark:text-white">{{ $member->name }}</div>
                             <flux:text size="sm">{{ $member->email }}</flux:text>
                         </div>
-                        <flux:badge size="sm">{{ Role::from($member->pivot->role)->label() }}</flux:badge>
+                        @if (auth()->user()->can('manageMembers', $board) && $member->id !== $board->user_id)
+                            <flux:select size="sm" class="max-w-28" wire:change="changeRole({{ $member->id }}, $event.target.value)">
+                                @foreach ([Role::Editor, Role::Viewer] as $role)
+                                    <flux:select.option :value="$role->value" :selected="$member->pivot->role === $role->value">{{ $role->label() }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                            <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="removeMember({{ $member->id }})" wire:confirm="{{ __('Remove :name from this board?', ['name' => $member->name]) }}" :aria-label="__('Remove')" />
+                        @else
+                            <flux:badge size="sm">{{ Role::from($member->pivot->role)->label() }}</flux:badge>
+                        @endif
                     </div>
                 @endforeach
             </div>
