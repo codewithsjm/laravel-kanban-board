@@ -9,6 +9,7 @@ use App\Models\Column;
 use App\Models\User;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -61,10 +62,29 @@ new #[Title('Board')] class extends Component
     #[Computed]
     public function columns(): Collection
     {
-        return $this->board->columns()->with(['cards' => fn ($cards) => $cards
+        return $this->board->columns()->with(['cards' => fn ($cards) => $this->filter($cards)
             ->with(['labels', 'assignees'])
             ->withCount(['comments', 'checklistItems', 'checklistItems as done_items_count' => fn ($items) => $items->where('done', true)]),
         ])->get();
+    }
+
+    /**
+     * Only the cards that match the search and every filter that is set.
+     *
+     * @param  HasMany<Card, Column>  $cards
+     * @return HasMany<Card, Column>
+     */
+    private function filter(HasMany $cards): HasMany
+    {
+        return $cards
+            ->when($this->search !== '', fn ($query) => $query->where(fn ($query) => $query
+                ->where('title', 'like', "%{$this->search}%")
+                ->orWhere('description', 'like', "%{$this->search}%")))
+            ->when($this->label, fn ($query) => $query->whereHas('labels', fn ($labels) => $labels->whereKey($this->label)))
+            ->when($this->person, fn ($query) => $query->whereHas('assignees', fn ($people) => $people->whereKey($this->person)))
+            ->when($this->due === 'overdue', fn ($query) => $query->whereDate('due_on', '<', today()))
+            ->when($this->due === 'week', fn ($query) => $query->whereBetween('due_on', [today(), today()->addDays(7)]))
+            ->when($this->due === 'none', fn ($query) => $query->whereNull('due_on'));
     }
 
     public function filtering(): bool
