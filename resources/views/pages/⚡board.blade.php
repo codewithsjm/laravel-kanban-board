@@ -35,6 +35,19 @@ new #[Title('Board')] class extends Component
 
     public bool $showActivity = false;
 
+    // Search and filters live in the URL: ?search=logo&label=2 can be bookmarked and shared.
+    #[Url]
+    public string $search = '';
+
+    #[Url]
+    public ?int $label = null;
+
+    #[Url]
+    public ?int $person = null;
+
+    #[Url]
+    public string $due = '';
+
     /** Goes up whenever someone else changes the board, so an open card panel loads again. */
     public int $version = 0;
 
@@ -52,6 +65,16 @@ new #[Title('Board')] class extends Component
             ->with(['labels', 'assignees'])
             ->withCount(['comments', 'checklistItems', 'checklistItems as done_items_count' => fn ($items) => $items->where('done', true)]),
         ])->get();
+    }
+
+    public function filtering(): bool
+    {
+        return $this->search !== '' || $this->label || $this->person || $this->due !== '';
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset('search', 'label', 'person', 'due');
     }
 
     /** @return Collection<int, Activity> */
