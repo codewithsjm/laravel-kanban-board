@@ -61,6 +61,16 @@ new class extends Component
         $this->dispatch('card-updated');
     }
 
+    public function toggleAssignee(int $userId): void
+    {
+        $this->authorize('update', $this->card->column->board);
+
+        $member = $this->card->column->board->members()->findOrFail($userId); // members only
+        $this->card->assignees()->toggle($member);
+
+        $this->dispatch('card-updated');
+    }
+
     public function addLabel(): void
     {
         $this->authorize('update', $this->card->column->board);
@@ -166,6 +176,28 @@ new class extends Component
         @endunless
 
         <fieldset @disabled(! $canEdit) class="contents">
+        <div class="flex flex-col gap-2">
+            <flux:label>{{ __('Assigned to') }}</flux:label>
+            <div class="flex flex-wrap gap-2">
+                @foreach ($card->column->board->members as $member)
+                    @php($assigned = $card->assignees->contains($member))
+                    <button
+                        type="button"
+                        wire:click="toggleAssignee({{ $member->id }})"
+                        wire:key="assignee-{{ $member->id }}"
+                        @class([
+                            'flex items-center gap-2 rounded-full py-1 ps-1 pe-3 text-sm transition',
+                            'bg-blue-50 text-blue-800 ring-1 ring-blue-300 dark:bg-blue-500/20 dark:text-blue-200' => $assigned,
+                            'text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-700' => ! $assigned,
+                        ])
+                    >
+                        <flux:avatar circle size="xs" :name="$member->name" :initials="$member->initials()" />
+                        {{ strtok($member->name, ' ') }}
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
         <div class="flex flex-col gap-2">
             <flux:label>{{ __('Labels') }}</flux:label>
             <div class="flex flex-wrap gap-2">

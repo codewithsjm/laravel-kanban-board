@@ -41,7 +41,7 @@ new #[Title('Board')] class extends Component
     public function columns(): Collection
     {
         return $this->board->columns()->with(['cards' => fn ($cards) => $cards
-            ->with('labels')
+            ->with(['labels', 'assignees'])
             ->withCount(['comments', 'checklistItems', 'checklistItems as done_items_count' => fn ($items) => $items->where('done', true)]),
         ])->get();
     }
@@ -255,6 +255,14 @@ new #[Title('Board')] class extends Component
                                     <div class="mt-2 inline-flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
                                         <flux:icon.chat-bubble-left variant="micro" />
                                         {{ $card->comments_count }}
+                                    </div>
+                                @endif
+
+                                @if ($card->assignees->isNotEmpty())
+                                    <div class="mt-2 ms-auto flex -space-x-1">
+                                        @foreach ($card->assignees as $person)
+                                            <flux:avatar circle size="xs" :name="$person->name" :initials="$person->initials()" />
+                                        @endforeach
                                     </div>
                                 @endif
                             </div>
