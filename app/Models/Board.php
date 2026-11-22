@@ -57,6 +57,21 @@ class Board extends Model
         return $this->hasManyThrough(Card::class, Column::class);
     }
 
+    /**
+     * A new board: its owner is the first member, and it starts with three columns.
+     */
+    public static function createFor(User $owner, string $name, string $color = 'blue'): self
+    {
+        $board = $owner->ownedBoards()->create(['name' => $name, 'color' => $color]);
+        $board->members()->attach($owner);
+
+        foreach (['To do', 'Doing', 'Done'] as $position => $column) {
+            $board->columns()->create(['name' => $column, 'position' => $position]);
+        }
+
+        return $board;
+    }
+
     public function hasMember(User $user): bool
     {
         return $this->members()->whereKey($user->id)->exists();
