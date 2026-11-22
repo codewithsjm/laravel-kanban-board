@@ -14,10 +14,21 @@ new class extends Component
     #[Validate('nullable|string|max:5000')]
     public string $description = '';
 
+    #[Validate('nullable|date')]
+    public ?string $dueOn = null;
+
     public function mount(): void
     {
         $this->title = $this->card->title;
         $this->description = $this->card->description ?? '';
+        $this->dueOn = $this->card->due_on?->format('Y-m-d');
+    }
+
+    public function updatedDueOn(): void
+    {
+        $this->validateOnly('dueOn');
+        $this->card->update(['due_on' => $this->dueOn ?: null]);
+        $this->dispatch('card-updated');
     }
 
     // Saved as soon as the title field loses focus (wire:model.live.blur).
@@ -54,6 +65,10 @@ new class extends Component
             </div>
 
             <flux:button variant="ghost" icon="x-mark" wire:click="$parent.closeCard()" :aria-label="__('Close')" />
+        </div>
+
+        <div class="w-48">
+            <flux:input type="date" wire:model.live="dueOn" :label="__('Due date')" />
         </div>
 
         <form wire:submit="saveDescription" class="flex flex-col gap-2">

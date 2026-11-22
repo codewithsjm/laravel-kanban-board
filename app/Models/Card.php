@@ -25,6 +25,11 @@ class Card extends Model
         ];
     }
 
+    public function isOverdue(): bool
+    {
+        return $this->due_on !== null && $this->due_on->isBefore(today());
+    }
+
     /** @return BelongsTo<Column, $this> */
     public function column(): BelongsTo
     {

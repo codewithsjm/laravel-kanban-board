@@ -155,6 +155,19 @@ new #[Title('Board')] class extends Component
                     @foreach ($column->cards as $card)
                         <div wire:key="card-{{ $card->id }}" wire:sort:item="{{ $card->id }}" wire:click="$set('cardId', {{ $card->id }})" class="cursor-grab rounded-lg bg-white p-3 text-sm text-zinc-800 shadow-xs ring-1 ring-zinc-950/5 dark:bg-zinc-800 dark:text-white dark:ring-white/10">
                             {{ $card->title }}
+
+                            <div class="flex flex-wrap items-center gap-x-2">
+                                @if ($card->due_on)
+                                    <div @class([
+                                        'mt-2 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium',
+                                        'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300' => $card->isOverdue(),
+                                        'bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300' => ! $card->isOverdue(),
+                                    ])>
+                                        <flux:icon.clock variant="micro" />
+                                        {{ $card->due_on->format('j M') }}
+                                    </div>
+                                @endif
+                            </div>
                         </div>
                     @endforeach
                 </div>
