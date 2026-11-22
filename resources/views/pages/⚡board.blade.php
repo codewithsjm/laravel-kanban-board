@@ -198,10 +198,23 @@ new #[Title('Board')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <div class="flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-4">
+        <div class="me-auto flex items-center gap-3">
             <span class="size-4 rounded-full {{ $board->swatch() }}"></span>
             <flux:heading size="xl">{{ $board->name }}</flux:heading>
+        </div>
+
+        <div x-data="boardPresence({{ $board->id }})" wire:ignore class="flex items-center gap-2" x-show="people.length > 1" x-cloak>
+            <flux:text size="sm">{{ __('Here now') }}</flux:text>
+            <template x-for="person in people" :key="person.id">
+                <span
+                    class="relative flex size-8 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-800 dark:bg-blue-500/20 dark:text-blue-200"
+                    :title="person.name"
+                >
+                    <span x-text="person.initials"></span>
+                    <span class="absolute -end-0.5 -bottom-0.5 size-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-800"></span>
+                </span>
+            </template>
         </div>
 
         <flux:modal.trigger name="members">
