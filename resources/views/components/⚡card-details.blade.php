@@ -72,6 +72,15 @@ new class extends Component
         $this->card->update(['description' => $this->description ?: null]);
         $this->dispatch('card-updated');
     }
+
+    public function delete(): void
+    {
+        $column = $this->card->column;
+        $this->card->delete();
+        $column->renumber($column->cards()->pluck('id'));
+
+        $this->dispatch('card-closed');
+    }
 };
 ?>
 
@@ -139,5 +148,11 @@ new class extends Component
                 <flux:button type="submit" size="sm" variant="primary">{{ __('Save') }}</flux:button>
             </div>
         </form>
+
+        <div class="mt-auto border-t border-zinc-200 pt-4 dark:border-zinc-700">
+            <flux:button variant="danger" size="sm" icon="trash" wire:click="delete" wire:confirm="{{ __('Delete this card?') }}">
+                {{ __('Delete card') }}
+            </flux:button>
+        </div>
     </div>
 </div>
