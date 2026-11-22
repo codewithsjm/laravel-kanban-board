@@ -11,6 +11,9 @@ new #[Title('Board')] class extends Component
 {
     public Board $board;
 
+    /** @var array<int, string> The title being typed in each column, by column id. */
+    public array $newCard = [];
+
     public function mount(): void
     {
         // Only the board's members may open it.
@@ -22,6 +25,19 @@ new #[Title('Board')] class extends Component
     public function columns(): Collection
     {
         return $this->board->columns()->with('cards')->get();
+    }
+
+    public function addCard(int $columnId): void
+    {
+        $this->validate(["newCard.$columnId" => 'required|string|max:120'], attributes: ["newCard.$columnId" => 'title']);
+
+        $column = $this->board->columns()->findOrFail($columnId);
+        $column->cards()->create([
+            'title' => $this->newCard[$columnId],
+            'position' => $column->cards()->count(), // at the bottom
+        ]);
+
+        $this->newCard[$columnId] = '';
     }
 };
 ?>
@@ -54,6 +70,28 @@ new #[Title('Board')] class extends Component
                             {{ $card->title }}
                         </div>
                     @endforeach
+                </div>
+
+                <div x-data="{ adding: false }">
+                    <form x-show="adding" x-cloak wire:submit="addCard({{ $column->id }})" class="flex flex-col gap-2">
+                        <flux:input wire:model="newCard.{{ $column->id }}" :placeholder="__('Card title')" x-on:keydown.escape="adding = false" />
+                        <flux:error name="newCard.{{ $column->id }}" />
+                        <div class="flex gap-2">
+                            <flux:button type="submit" size="sm" variant="primary">{{ __('Add card') }}</flux:button>
+                            <flux:button size="sm" variant="ghost" x-on:click="adding = false">{{ __('Cancel') }}</flux:button>
+                        </div>
+                    </form>
+
+                    <flux:button
+                        x-show="! adding"
+                        x-on:click="adding = true; $nextTick(() => $root.querySelector('input').focus())"
+                        size="sm"
+                        variant="subtle"
+                        icon="plus"
+                        class="w-full justify-start!"
+                    >
+                        {{ __('Add a card') }}
+                    </flux:button>
                 </div>
             </div>
         @endforeach
