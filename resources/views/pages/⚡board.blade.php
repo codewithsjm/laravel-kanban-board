@@ -59,9 +59,16 @@ new #[Title('Board')] class extends Component
     /**
      * Tell everyone else on this board that it changed. toOthers(): not back to this browser.
      */
-    private function changed(): void
+    private function changed(?string $activity = null, ?Card $card = null): void
     {
-        broadcast(new BoardChanged($this->board))->toOthers();
+        $message = null;
+
+        if ($activity) {
+            $this->board->log(auth()->user(), $activity, $card);
+            $message = auth()->user()->name.' '.$activity;
+        }
+
+        broadcast(new BoardChanged($this->board, $message))->toOthers();
     }
 
     /**
@@ -76,10 +83,10 @@ new #[Title('Board')] class extends Component
     }
 
     #[On('card-updated')]
-    public function refreshBoard(): void
+    public function refreshBoard(?string $activity = null, ?int $card = null): void
     {
         // Re-rendering shows the panel's change here; the others hear about it from Reverb.
-        $this->changed();
+        $this->changed($activity, $card ? $this->board->cards()->find($card) : null);
     }
 
     public function closeCard(): void
@@ -88,10 +95,10 @@ new #[Title('Board')] class extends Component
     }
 
     #[On('card-deleted')]
-    public function cardDeleted(): void
+    public function cardDeleted(string $title): void
     {
         $this->closeCard();
-        $this->changed();
+        $this->changed("deleted “{$title}”");
     }
 
     public function addCard(int $columnId): void
@@ -100,13 +107,13 @@ new #[Title('Board')] class extends Component
         $this->validate(["newCard.$columnId" => 'required|string|max:120'], attributes: ["newCard.$columnId" => 'title']);
 
         $column = $this->board->columns()->findOrFail($columnId);
-        $column->cards()->create([
+        $card = $column->cards()->create([
             'title' => $this->newCard[$columnId],
             'position' => $column->cards()->count(), // at the bottom
         ]);
 
         $this->newCard[$columnId] = '';
-        $this->changed();
+        $this->changed("added “{$card->title}” to {$column->name}", $card);
     }
 
     public function addColumn(): void
@@ -119,8 +126,8 @@ new #[Title('Board')] class extends Component
             'position' => $this->board->columns()->count(), // on the right
         ]);
 
+        $this->changed("added the column {$this->newColumn}");
         $this->reset('newColumn');
-        $this->changed();
     }
 
     /**
@@ -145,7 +152,7 @@ new #[Title('Board')] class extends Component
 
         $this->board->members()->attach($user, ['role' => $this->inviteRole]);
         $this->board->load('members');
-        $this->changed();
+        $this->changed("added {$user->name} as ".Role::from($this->inviteRole)->label());
         $this->reset('inviteEmail', 'inviteRole');
     }
 
@@ -166,9 +173,10 @@ new #[Title('Board')] class extends Component
         $this->authorize('manageMembers', $this->board);
         abort_if($userId === $this->board->user_id, 403);
 
+        $name = $this->board->members()->findOrFail($userId)->name;
         $this->board->members()->detach($userId);
         $this->board->load('members');
-        $this->changed();
+        $this->changed("removed {$name} from the board");
     }
 
     public function moveColumn(int $columnId, int $position): void
@@ -183,9 +191,12 @@ new #[Title('Board')] class extends Component
         $this->authorize('update', $this->board);
         $card = $this->board->cards()->findOrFail($cardId);
         $column = $this->board->columns()->findOrFail($columnId);
+        $from = $card->column;
 
         $card->moveTo($column, $position);
-        $this->changed();
+
+        // Moving a card up or down its own column isn't news; moving it to another column is.
+        $this->changed($from->isNot($column) ? "moved “{$card->title}” from {$from->name} to {$column->name}" : null, $card);
     }
 
     public function renameColumn(int $columnId, string $name): void
@@ -193,9 +204,11 @@ new #[Title('Board')] class extends Component
         $this->authorize('update', $this->board);
         $name = trim($name);
 
-        if ($name !== '' && mb_strlen($name) <= 40) {
-            $this->board->columns()->findOrFail($columnId)->update(['name' => $name]);
-            $this->changed();
+        $column = $this->board->columns()->findOrFail($columnId);
+
+        if ($name !== '' && mb_strlen($name) <= 40 && $name !== $column->name) {
+            $this->changed("renamed the column {$column->name} to {$name}");
+            $column->update(['name' => $name]);
         }
     }
 };

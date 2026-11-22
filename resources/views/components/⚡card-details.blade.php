@@ -40,7 +40,9 @@ new class extends Component
         $this->authorize('update', $this->card->column->board);
         $this->validateOnly('dueOn');
         $this->card->update(['due_on' => $this->dueOn ?: null]);
-        $this->dispatch('card-updated');
+        $this->dispatch('card-updated', activity: $this->dueOn
+            ? "set “{$this->card->title}” due on {$this->card->due_on->format('j M')}"
+            : "removed the due date of “{$this->card->title}”", card: $this->card->id);
     }
 
     // Saved as soon as the title field loses focus (wire:model.live.blur).
@@ -66,9 +68,11 @@ new class extends Component
         $this->authorize('update', $this->card->column->board);
 
         $member = $this->card->column->board->members()->findOrFail($userId); // members only
-        $this->card->assignees()->toggle($member);
+        $added = $this->card->assignees()->toggle($member)['attached'];
 
-        $this->dispatch('card-updated');
+        $this->dispatch('card-updated', activity: $added
+            ? "assigned {$member->name} to “{$this->card->title}”"
+            : "took {$member->name} off “{$this->card->title}”", card: $this->card->id);
     }
 
     public function addLabel(): void
@@ -114,7 +118,7 @@ new class extends Component
         $item = $this->card->checklistItems()->findOrFail($itemId);
         $item->update(['done' => ! $item->done]);
 
-        $this->dispatch('card-updated');
+        $this->dispatch('card-updated', activity: $item->done ? "completed “{$item->body}” on “{$this->card->title}”" : null, card: $this->card->id);
     }
 
     public function removeItem(int $itemId): void
@@ -135,7 +139,7 @@ new class extends Component
         ]);
 
         $this->reset('comment');
-        $this->dispatch('card-updated');
+        $this->dispatch('card-updated', activity: "commented on “{$this->card->title}”", card: $this->card->id);
     }
 
     public function delete(): void
@@ -145,7 +149,7 @@ new class extends Component
         $this->card->delete();
         $column->renumber($column->cards()->pluck('id'));
 
-        $this->dispatch('card-deleted');
+        $this->dispatch('card-deleted', title: $this->card->title);
     }
 };
 ?>
