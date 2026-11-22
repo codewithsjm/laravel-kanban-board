@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Role;
 use App\Models\Board;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -40,6 +41,8 @@ class DatabaseSeeder extends Seeder
             'Review' => ['Logo in three sizes'],
             'Done' => ['Buy the domain', 'Kick-off meeting in Moshi'],
         ]);
+
+        $coffee->members()->updateExistingPivot($people['Rehema']->id, ['role' => Role::Viewer]);
 
         foreach (['Design' => 'violet', 'Content' => 'blue', 'Payments' => 'amber', 'Urgent' => 'rose'] as $name => $color) {
             $coffee->labels()->create(['name' => $name, 'color' => $color]);
@@ -94,7 +97,8 @@ class DatabaseSeeder extends Seeder
     private function board(User $owner, string $name, string $color, array $members, array $columns): Board
     {
         $board = $owner->ownedBoards()->create(['name' => $name, 'color' => $color]);
-        $board->members()->attach([$owner->id, ...array_map(fn (User $user) => $user->id, $members)]);
+        $board->members()->attach($owner, ['role' => Role::Owner]);
+        $board->members()->attach(array_map(fn (User $user) => $user->id, $members), ['role' => Role::Editor]);
 
         foreach (array_keys($columns) as $position => $columnName) {
             $column = $board->columns()->create(['name' => $columnName, 'position' => $position]);

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Role;
 use App\Models\Board;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -30,6 +31,6 @@ class BoardFactory extends Factory
      */
     public function configure(): static
     {
-        return $this->afterCreating(fn (Board $board) => $board->members()->attach($board->user_id));
+        return $this->afterCreating(fn (Board $board) => $board->members()->attach($board->user_id, ['role' => Role::Owner]));
     }
 }

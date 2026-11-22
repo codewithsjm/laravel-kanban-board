@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Database\Factories\BoardFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -42,7 +43,17 @@ class Board extends Model
     /** @return BelongsToMany<User, $this> */
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withTimestamps();
+        return $this->belongsToMany(User::class)->withPivot('role')->withTimestamps();
+    }
+
+    /**
+     * The user's role on this board, or null when they aren't a member.
+     */
+    public function roleOf(User $user): ?Role
+    {
+        $role = $this->members()->whereKey($user->id)->value('role');
+
+        return $role ? Role::from($role) : null;
     }
 
     /** @return HasMany<Column, $this> */
@@ -69,7 +80,7 @@ class Board extends Model
     public static function createFor(User $owner, string $name, string $color = 'blue'): self
     {
         $board = $owner->ownedBoards()->create(['name' => $name, 'color' => $color]);
-        $board->members()->attach($owner);
+        $board->members()->attach($owner, ['role' => Role::Owner]);
 
         foreach (['To do', 'Doing', 'Done'] as $position => $column) {
             $board->columns()->create(['name' => $column, 'position' => $position]);
