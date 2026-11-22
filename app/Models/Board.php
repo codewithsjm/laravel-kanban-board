@@ -72,6 +72,19 @@ class Board extends Model
         return $board;
     }
 
+    /**
+     * Put a column at a new position, and number the others around it.
+     */
+    public function moveColumn(Column $column, int $position): void
+    {
+        $ids = $this->columns()->whereKeyNot($column->id)->pluck('id');
+        $ids->splice($position, 0, [$column->id]);
+
+        foreach ($ids as $index => $id) {
+            $this->columns()->whereKey($id)->update(['position' => $index]);
+        }
+    }
+
     public function hasMember(User $user): bool
     {
         return $this->members()->whereKey($user->id)->exists();

@@ -57,6 +57,11 @@ new #[Title('Board')] class extends Component
     /**
      * wire:sort calls this when a card is dropped: which card, where in the list, and which column's list.
      */
+    public function moveColumn(int $columnId, int $position): void
+    {
+        $this->board->moveColumn($this->board->columns()->findOrFail($columnId), $position);
+    }
+
     public function moveCard(int $cardId, int $position, int $columnId): void
     {
         $card = $this->board->cards()->findOrFail($cardId);
@@ -90,10 +95,10 @@ new #[Title('Board')] class extends Component
         </flux:avatar.group>
     </div>
 
-    <div class="flex items-start gap-4 overflow-x-auto pb-4">
+    <div wire:sort="moveColumn" class="flex items-start gap-4 overflow-x-auto pb-4">
         @foreach ($this->columns as $column)
-            <div wire:key="column-{{ $column->id }}" class="flex w-56 shrink-0 flex-col gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-900">
-                <div x-data="{ editing: false, name: @js($column->name) }" class="flex items-center justify-between gap-2 px-1">
+            <div wire:key="column-{{ $column->id }}" wire:sort:item="{{ $column->id }}" class="flex w-56 shrink-0 flex-col gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-900">
+                <div wire:sort:handle x-data="{ editing: false, name: @js($column->name) }" class="flex cursor-grab items-center justify-between gap-2 px-1">
                     <h3
                         x-show="! editing"
                         x-on:dblclick="editing = true; $nextTick(() => $refs.name.select())"
@@ -128,7 +133,7 @@ new #[Title('Board')] class extends Component
                     @endforeach
                 </div>
 
-                <div x-data="{ adding: false }">
+                <div x-data="{ adding: false }" wire:sort:ignore>
                     <form x-show="adding" x-cloak wire:submit="addCard({{ $column->id }})" class="flex flex-col gap-2">
                         <flux:input wire:model="newCard.{{ $column->id }}" :placeholder="__('Card title')" x-on:keydown.escape="adding = false" />
                         <flux:error name="newCard.{{ $column->id }}" />
