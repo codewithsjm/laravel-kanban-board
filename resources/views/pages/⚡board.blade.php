@@ -54,6 +54,17 @@ new #[Title('Board')] class extends Component
         $this->reset('newColumn');
     }
 
+    /**
+     * wire:sort calls this when a card is dropped: which card, where in the list, and which column's list.
+     */
+    public function moveCard(int $cardId, int $position, int $columnId): void
+    {
+        $card = $this->board->cards()->findOrFail($cardId);
+        $column = $this->board->columns()->findOrFail($columnId);
+
+        $card->moveTo($column, $position);
+    }
+
     public function renameColumn(int $columnId, string $name): void
     {
         $name = trim($name);
@@ -104,9 +115,14 @@ new #[Title('Board')] class extends Component
                     <flux:badge size="sm">{{ $column->cards->count() }}</flux:badge>
                 </div>
 
-                <div class="flex min-h-2 flex-col gap-2">
+                <div
+                    wire:sort="moveCard"
+                    wire:sort:group="cards"
+                    wire:sort:group-id="{{ $column->id }}"
+                    class="flex min-h-10 flex-col gap-2"
+                >
                     @foreach ($column->cards as $card)
-                        <div wire:key="card-{{ $card->id }}" class="rounded-lg bg-white p-3 text-sm text-zinc-800 shadow-xs ring-1 ring-zinc-950/5 dark:bg-zinc-800 dark:text-white dark:ring-white/10">
+                        <div wire:key="card-{{ $card->id }}" wire:sort:item="{{ $card->id }}" class="cursor-grab rounded-lg bg-white p-3 text-sm text-zinc-800 shadow-xs ring-1 ring-zinc-950/5 dark:bg-zinc-800 dark:text-white dark:ring-white/10">
                             {{ $card->title }}
                         </div>
                     @endforeach
