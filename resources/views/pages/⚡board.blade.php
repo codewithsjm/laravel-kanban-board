@@ -33,7 +33,10 @@ new #[Title('Board')] class extends Component
     #[Computed]
     public function columns(): Collection
     {
-        return $this->board->columns()->with('cards.labels')->get();
+        return $this->board->columns()->with(['cards' => fn ($cards) => $cards
+            ->with('labels')
+            ->withCount(['checklistItems', 'checklistItems as done_items_count' => fn ($items) => $items->where('done', true)]),
+        ])->get();
     }
 
     #[Computed]
@@ -173,6 +176,17 @@ new #[Title('Board')] class extends Component
                                     ])>
                                         <flux:icon.clock variant="micro" />
                                         {{ $card->due_on->format('j M') }}
+                                    </div>
+                                @endif
+
+                                @if ($card->checklist_items_count)
+                                    <div @class([
+                                        'mt-2 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium',
+                                        'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' => $card->done_items_count === $card->checklist_items_count,
+                                        'bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300' => $card->done_items_count !== $card->checklist_items_count,
+                                    ])>
+                                        <flux:icon.check-circle variant="micro" />
+                                        {{ $card->done_items_count }}/{{ $card->checklist_items_count }}
                                     </div>
                                 @endif
                             </div>
