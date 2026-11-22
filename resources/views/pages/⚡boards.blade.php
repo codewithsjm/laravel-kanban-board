@@ -1,13 +1,21 @@
 <?php
 
 use App\Models\Board;
+use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 new #[Title('Boards')] class extends Component
 {
+    #[Validate('required|string|max:60')]
+    public string $name = '';
+
+    #[Validate('required|in:blue,emerald,amber,rose,violet')]
+    public string $color = 'blue';
+
     /** @return Collection<int, Board> */
     #[Computed]
     public function boards(): Collection
@@ -18,6 +26,16 @@ new #[Title('Boards')] class extends Component
             ->orderBy('name')
             ->get();
     }
+
+    public function create(): void
+    {
+        $this->validate();
+
+        Board::createFor(auth()->user(), $this->name, $this->color);
+
+        $this->reset('name', 'color');
+        Flux::modal('new-board')->close();
+    }
 };
 ?>
 
@@ -27,6 +45,10 @@ new #[Title('Boards')] class extends Component
             <flux:heading size="xl">{{ __('Your boards') }}</flux:heading>
             <flux:text>{{ __('Every board you are a member of.') }}</flux:text>
         </div>
+
+        <flux:modal.trigger name="new-board">
+            <flux:button variant="primary" icon="plus">{{ __('New board') }}</flux:button>
+        </flux:modal.trigger>
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -50,4 +72,36 @@ new #[Title('Boards')] class extends Component
             <flux:text>{{ __('No boards yet. Create your first one.') }}</flux:text>
         @endforelse
     </div>
+
+    <flux:modal name="new-board" class="md:w-96">
+        <form wire:submit="create" class="flex flex-col gap-6">
+            <flux:heading size="lg">{{ __('New board') }}</flux:heading>
+
+            <flux:input wire:model="name" :label="__('Name')" placeholder="Tamasha la Bagamoyo" />
+
+            <flux:field>
+                <flux:label>{{ __('Colour') }}</flux:label>
+                <div class="flex gap-3">
+                    @foreach (Board::COLORS as $key => $swatch)
+                        <button
+                            type="button"
+                            wire:click="$set('color', '{{ $key }}')"
+                            aria-label="{{ $key }}"
+                            @class([
+                                "size-8 rounded-full $swatch",
+                                'ring-2 ring-zinc-900 ring-offset-2 dark:ring-white dark:ring-offset-zinc-800' => $color === $key,
+                            ])
+                        ></button>
+                    @endforeach
+                </div>
+            </flux:field>
+
+            <div class="flex justify-end gap-2">
+                <flux:modal.close>
+                    <flux:button variant="ghost">{{ __('Cancel') }}</flux:button>
+                </flux:modal.close>
+                <flux:button type="submit" variant="primary">{{ __('Create board') }}</flux:button>
+            </div>
+        </form>
+    </flux:modal>
 </div>
