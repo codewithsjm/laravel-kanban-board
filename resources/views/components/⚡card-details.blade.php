@@ -24,6 +24,8 @@ new class extends Component
 
     public string $newItem = '';
 
+    public string $comment = '';
+
     public function mount(): void
     {
         $this->title = $this->card->title;
@@ -100,6 +102,19 @@ new class extends Component
     {
         $this->card->checklistItems()->findOrFail($itemId)->delete();
 
+        $this->dispatch('card-updated');
+    }
+
+    public function addComment(): void
+    {
+        $this->validate(['comment' => 'required|string|max:2000']);
+
+        $this->card->comments()->create([
+            'user_id' => auth()->id(),
+            'body' => $this->comment,
+        ]);
+
+        $this->reset('comment');
         $this->dispatch('card-updated');
     }
 
@@ -208,6 +223,31 @@ new class extends Component
                 <flux:input wire:model="newItem" size="sm" icon="plus" :placeholder="__('Add an item')" />
                 <flux:error name="newItem" />
             </form>
+        </div>
+
+        <div class="flex flex-col gap-3">
+            <flux:label>{{ __('Comments') }}</flux:label>
+
+            <form wire:submit="addComment" class="flex flex-col gap-2">
+                <flux:textarea wire:model="comment" rows="2" :placeholder="__('Write a comment…')" />
+                <flux:error name="comment" />
+                <div>
+                    <flux:button type="submit" size="sm">{{ __('Comment') }}</flux:button>
+                </div>
+            </form>
+
+            @foreach ($card->comments()->with('user')->get() as $comment)
+                <div wire:key="comment-{{ $comment->id }}" class="flex gap-3">
+                    <flux:avatar circle size="sm" :name="$comment->user->name" :initials="$comment->user->initials()" />
+                    <div class="flex-1">
+                        <div class="flex items-baseline gap-2">
+                            <span class="text-sm font-medium text-zinc-800 dark:text-white">{{ $comment->user->name }}</span>
+                            <flux:text size="sm">{{ $comment->created_at->diffForHumans() }}</flux:text>
+                        </div>
+                        <p class="mt-1 rounded-lg bg-zinc-50 px-3 py-2 text-sm whitespace-pre-line text-zinc-700 dark:bg-zinc-700/50 dark:text-zinc-200">{{ $comment->body }}</p>
+                    </div>
+                </div>
+            @endforeach
         </div>
 
         <div class="mt-auto border-t border-zinc-200 pt-4 dark:border-zinc-700">
