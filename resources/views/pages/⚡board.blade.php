@@ -33,7 +33,7 @@ new #[Title('Board')] class extends Component
     #[Computed]
     public function columns(): Collection
     {
-        return $this->board->columns()->with('cards')->get();
+        return $this->board->columns()->with('cards.labels')->get();
     }
 
     #[Computed]
@@ -154,6 +154,14 @@ new #[Title('Board')] class extends Component
                 >
                     @foreach ($column->cards as $card)
                         <div wire:key="card-{{ $card->id }}" wire:sort:item="{{ $card->id }}" wire:click="$set('cardId', {{ $card->id }})" class="cursor-grab rounded-lg bg-white p-3 text-sm text-zinc-800 shadow-xs ring-1 ring-zinc-950/5 dark:bg-zinc-800 dark:text-white dark:ring-white/10">
+                            @if ($card->labels->isNotEmpty())
+                                <div class="mb-2 flex flex-wrap gap-1">
+                                    @foreach ($card->labels as $label)
+                                        <span class="rounded px-1.5 py-0.5 text-xs font-medium text-white {{ $label->swatch() }}">{{ $label->name }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
+
                             {{ $card->title }}
 
                             <div class="flex flex-wrap items-center gap-x-2">

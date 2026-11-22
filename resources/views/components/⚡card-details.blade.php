@@ -39,6 +39,14 @@ new class extends Component
         $this->dispatch('card-updated');
     }
 
+    public function toggleLabel(int $labelId): void
+    {
+        $label = $this->card->column->board->labels()->findOrFail($labelId);
+
+        $this->card->labels()->toggle($label);
+        $this->dispatch('card-updated');
+    }
+
     public function saveDescription(): void
     {
         $this->validateOnly('description');
@@ -65,6 +73,27 @@ new class extends Component
             </div>
 
             <flux:button variant="ghost" icon="x-mark" wire:click="$parent.closeCard()" :aria-label="__('Close')" />
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <flux:label>{{ __('Labels') }}</flux:label>
+            <div class="flex flex-wrap gap-2">
+                @foreach ($card->column->board->labels as $label)
+                    @php($on = $card->labels->contains($label))
+                    <button
+                        type="button"
+                        wire:click="toggleLabel({{ $label->id }})"
+                        wire:key="label-{{ $label->id }}"
+                        @class([
+                            'rounded-md px-2.5 py-1 text-sm font-medium text-white transition',
+                            $label->swatch(),
+                            'opacity-30 hover:opacity-60' => ! $on,
+                        ])
+                    >
+                        {{ $label->name }}
+                    </button>
+                @endforeach
+            </div>
         </div>
 
         <div class="w-48">
