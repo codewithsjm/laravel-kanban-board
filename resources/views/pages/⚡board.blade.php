@@ -4,7 +4,9 @@ use App\Enums\Role;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Column;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
@@ -19,6 +21,10 @@ new #[Title('Board')] class extends Component
     public array $newCard = [];
 
     public string $newColumn = '';
+
+    public string $inviteEmail = '';
+
+    public string $inviteRole = 'editor';
 
     /** The open card, kept in the URL (?card=12) so a link opens it too. */
     #[Url(as: 'card')]
@@ -88,6 +94,28 @@ new #[Title('Board')] class extends Component
     /**
      * wire:sort calls this when a card is dropped: which card, where in the list, and which column's list.
      */
+    public function invite(): void
+    {
+        $this->authorize('manageMembers', $this->board);
+
+        $this->validate([
+            'inviteEmail' => ['required', 'email', 'exists:users,email'],
+            'inviteRole' => ['required', Rule::in([Role::Editor->value, Role::Viewer->value])],
+        ], ['inviteEmail.exists' => __('Nobody with that email has an Ubao account yet.')]);
+
+        $user = User::where('email', $this->inviteEmail)->sole();
+
+        if ($this->board->hasMember($user)) {
+            $this->addError('inviteEmail', __(':name is already on this board.', ['name' => $user->name]));
+
+            return;
+        }
+
+        $this->board->members()->attach($user, ['role' => $this->inviteRole]);
+        $this->board->load('members');
+        $this->reset('inviteEmail', 'inviteRole');
+    }
+
     public function moveColumn(int $columnId, int $position): void
     {
         $this->authorize('update', $this->board);
@@ -267,6 +295,21 @@ new #[Title('Board')] class extends Component
                     </div>
                 @endforeach
             </div>
+
+            @can('manageMembers', $board)
+                <form wire:submit="invite" class="flex flex-col gap-3">
+                    <flux:heading>{{ __('Invite someone') }}</flux:heading>
+                    <div class="flex gap-2">
+                        <flux:input wire:model="inviteEmail" type="email" placeholder="salma@ubao.test" class="flex-1" />
+                        <flux:select wire:model="inviteRole" class="max-w-32">
+                            <flux:select.option value="editor">{{ __('Editor') }}</flux:select.option>
+                            <flux:select.option value="viewer">{{ __('Viewer') }}</flux:select.option>
+                        </flux:select>
+                        <flux:button type="submit" variant="primary">{{ __('Invite') }}</flux:button>
+                    </div>
+                    <flux:error name="inviteEmail" />
+                </form>
+            @endcan
         </div>
     </flux:modal>
 
