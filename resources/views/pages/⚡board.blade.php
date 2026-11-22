@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Role;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Column;
@@ -121,11 +122,16 @@ new #[Title('Board')] class extends Component
             <flux:heading size="xl">{{ $board->name }}</flux:heading>
         </div>
 
-        <flux:avatar.group>
-            @foreach ($board->members as $member)
-                <flux:avatar circle size="sm" :name="$member->name" :initials="$member->initials()" />
-            @endforeach
-        </flux:avatar.group>
+        <flux:modal.trigger name="members">
+            <button type="button" class="flex items-center gap-3" aria-label="{{ __('Members') }}">
+                <flux:avatar.group>
+                    @foreach ($board->members as $member)
+                        <flux:avatar circle size="sm" :name="$member->name" :initials="$member->initials()" />
+                    @endforeach
+                </flux:avatar.group>
+                <flux:badge size="sm" icon="users">{{ __('Members') }}</flux:badge>
+            </button>
+        </flux:modal.trigger>
     </div>
 
     @php($canEdit = auth()->user()->can('update', $board))
@@ -241,6 +247,28 @@ new #[Title('Board')] class extends Component
         </form>
         @endif
     </div>
+
+    <flux:modal name="members" class="w-full md:w-[32rem]">
+        <div class="flex flex-col gap-6">
+            <div>
+                <flux:heading size="lg">{{ __('Members') }}</flux:heading>
+                <flux:text>{{ __('Owners and editors change cards. Viewers can look and comment.') }}</flux:text>
+            </div>
+
+            <div class="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-700">
+                @foreach ($board->members as $member)
+                    <div wire:key="member-{{ $member->id }}" class="flex items-center gap-3 py-3">
+                        <flux:avatar circle size="sm" :name="$member->name" :initials="$member->initials()" />
+                        <div class="flex-1">
+                            <div class="text-sm font-medium text-zinc-800 dark:text-white">{{ $member->name }}</div>
+                            <flux:text size="sm">{{ $member->email }}</flux:text>
+                        </div>
+                        <flux:badge size="sm">{{ Role::from($member->pivot->role)->label() }}</flux:badge>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </flux:modal>
 
     @if ($this->openCard)
         <livewire:card-details :card="$this->openCard" :key="'card-'.$this->openCard->id" />
