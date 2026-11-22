@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Events\BoardChanged;
+use App\Models\Activity;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Column;
@@ -31,6 +32,8 @@ new #[Title('Board')] class extends Component
     #[Url(as: 'card')]
     public ?int $cardId = null;
 
+    public bool $showActivity = false;
+
     /** Goes up whenever someone else changes the board, so an open card panel loads again. */
     public int $version = 0;
 
@@ -48,6 +51,13 @@ new #[Title('Board')] class extends Component
             ->with(['labels', 'assignees'])
             ->withCount(['comments', 'checklistItems', 'checklistItems as done_items_count' => fn ($items) => $items->where('done', true)]),
         ])->get();
+    }
+
+    /** @return Collection<int, Activity> */
+    #[Computed]
+    public function activities(): Collection
+    {
+        return $this->board->activities()->with('user')->limit(30)->get();
     }
 
     #[Computed]
@@ -234,6 +244,8 @@ new #[Title('Board')] class extends Component
             </template>
         </div>
 
+        <flux:button size="sm" icon="bolt" wire:click="$toggle('showActivity')">{{ __('Activity') }}</flux:button>
+
         <flux:modal.trigger name="members">
             <button type="button" class="flex items-center gap-3" aria-label="{{ __('Members') }}">
                 <flux:avatar.group>
@@ -367,6 +379,30 @@ new #[Title('Board')] class extends Component
         </form>
         @endif
     </div>
+
+    @if ($showActivity)
+        <aside class="fixed inset-y-0 end-0 z-40 flex w-full max-w-sm flex-col border-s border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-800">
+            <div class="flex items-center justify-between border-b border-zinc-200 p-4 dark:border-zinc-700">
+                <flux:heading size="lg">{{ __('Activity') }}</flux:heading>
+                <flux:button variant="ghost" size="sm" icon="x-mark" wire:click="$set('showActivity', false)" :aria-label="__('Close')" />
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4">
+                @forelse ($this->activities as $activity)
+                    <div wire:key="activity-{{ $activity->id }}" class="flex gap-3 py-2">
+                        <flux:avatar circle size="xs" :name="$activity->user->name" :initials="$activity->user->initials()" />
+                        <div class="text-sm">
+                            <span class="font-medium text-zinc-800 dark:text-white">{{ $activity->user->name }}</span>
+                            <span class="text-zinc-600 dark:text-zinc-300">{{ $activity->description }}</span>
+                            <div class="text-xs text-zinc-400">{{ $activity->created_at->diffForHumans() }}</div>
+                        </div>
+                    </div>
+                @empty
+                    <flux:text>{{ __('Nothing has happened yet.') }}</flux:text>
+                @endforelse
+            </div>
+        </aside>
+    @endif
 
     <flux:modal name="members" class="w-full md:w-[32rem]">
         <div class="flex flex-col gap-6">

@@ -63,6 +63,17 @@ class DatabaseSeeder extends Seeder
         $home->comments()->create(['user_id' => $people['Halima']->id, 'body' => 'Use the photos from our trip to Moshi.']);
         $home->comments()->create(['user_id' => $people['Daudi']->id, 'body' => "I'll have a first version by Thursday."]);
 
+        $history = [
+            [$people['Neema'], 'created the board', 26],
+            [$people['Neema'], 'added Daudi Kweka as Editor', 25],
+            [$people['Halima'], 'commented on “Design the home page”', 6],
+            [$people['Joseph'], 'moved “Logo in three sizes” from Doing to Review', 4],
+            [$people['Daudi'], 'commented on “Design the home page”', 2],
+        ];
+        foreach ($history as [$who, $what, $hoursAgo]) {
+            $coffee->log($who, $what)->forceFill(['created_at' => now()->subHours($hoursAgo)])->save();
+        }
+
         $this->board($people['Neema'], 'Sabasaba stand 2027', 'amber', [$people['Halima'], $people['Salma']], [
             'To do' => ['Book the stand', 'Print the banners'],
             'Doing' => ['Plan the giveaways'],
