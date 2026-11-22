@@ -1,10 +1,13 @@
 <?php
 
 use App\Models\Board;
+use App\Models\Card;
 use App\Models\Column;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new #[Title('Board')] class extends Component
@@ -15,6 +18,10 @@ new #[Title('Board')] class extends Component
     public array $newCard = [];
 
     public string $newColumn = '';
+
+    /** The open card, kept in the URL (?card=12) so a link opens it too. */
+    #[Url(as: 'card')]
+    public ?int $cardId = null;
 
     public function mount(): void
     {
@@ -27,6 +34,18 @@ new #[Title('Board')] class extends Component
     public function columns(): Collection
     {
         return $this->board->columns()->with('cards')->get();
+    }
+
+    #[Computed]
+    public function openCard(): ?Card
+    {
+        return $this->cardId ? $this->board->cards()->find($this->cardId) : null;
+    }
+
+    #[On('card-closed')]
+    public function closeCard(): void
+    {
+        $this->cardId = null;
     }
 
     public function addCard(int $columnId): void
@@ -128,7 +147,7 @@ new #[Title('Board')] class extends Component
                     class="flex min-h-10 flex-col gap-2"
                 >
                     @foreach ($column->cards as $card)
-                        <div wire:key="card-{{ $card->id }}" wire:sort:item="{{ $card->id }}" class="cursor-grab rounded-lg bg-white p-3 text-sm text-zinc-800 shadow-xs ring-1 ring-zinc-950/5 dark:bg-zinc-800 dark:text-white dark:ring-white/10">
+                        <div wire:key="card-{{ $card->id }}" wire:sort:item="{{ $card->id }}" wire:click="$set('cardId', {{ $card->id }})" class="cursor-grab rounded-lg bg-white p-3 text-sm text-zinc-800 shadow-xs ring-1 ring-zinc-950/5 dark:bg-zinc-800 dark:text-white dark:ring-white/10">
                             {{ $card->title }}
                         </div>
                     @endforeach
@@ -163,4 +182,8 @@ new #[Title('Board')] class extends Component
             <flux:error name="newColumn" />
         </form>
     </div>
+
+    @if ($this->openCard)
+        <livewire:card-details :card="$this->openCard" :key="'card-'.$this->openCard->id" />
+    @endif
 </div>
