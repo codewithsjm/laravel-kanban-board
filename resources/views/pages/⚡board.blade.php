@@ -31,6 +31,9 @@ new #[Title('Board')] class extends Component
     #[Url(as: 'card')]
     public ?int $cardId = null;
 
+    /** Goes up whenever someone else changes the board, so an open card panel loads again. */
+    public int $version = 0;
+
     public function mount(): void
     {
         // Only the board's members may open it: BoardPolicy::view.
@@ -69,6 +72,7 @@ new #[Title('Board')] class extends Component
     {
         unset($this->openCard);
         $this->board->load('members');
+        $this->version++;
     }
 
     #[On('card-updated')]
@@ -398,6 +402,6 @@ new #[Title('Board')] class extends Component
     </flux:modal>
 
     @if ($this->openCard)
-        <livewire:card-details :card="$this->openCard" :key="'card-'.$this->openCard->id" />
+        <livewire:card-details :card="$this->openCard" :key="'card-'.$this->openCard->id.'-'.$version" />
     @endif
 </div>
