@@ -42,6 +42,12 @@ new #[Title('Board')] class extends Component
         return $this->cardId ? $this->board->cards()->find($this->cardId) : null;
     }
 
+    #[On('card-updated')]
+    public function refreshBoard(): void
+    {
+        // Nothing to do: handling the event re-renders the board.
+    }
+
     #[On('card-closed')]
     public function closeCard(): void
     {

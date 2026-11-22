@@ -1,11 +1,39 @@
 <?php
 
 use App\Models\Card;
+use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 new class extends Component
 {
     public Card $card;
+
+    #[Validate('required|string|max:120')]
+    public string $title = '';
+
+    #[Validate('nullable|string|max:5000')]
+    public string $description = '';
+
+    public function mount(): void
+    {
+        $this->title = $this->card->title;
+        $this->description = $this->card->description ?? '';
+    }
+
+    // Saved as soon as the title field loses focus (wire:model.live.blur).
+    public function updatedTitle(): void
+    {
+        $this->validateOnly('title');
+        $this->card->update(['title' => $this->title]);
+        $this->dispatch('card-updated');
+    }
+
+    public function saveDescription(): void
+    {
+        $this->validateOnly('description');
+        $this->card->update(['description' => $this->description ?: null]);
+        $this->dispatch('card-updated');
+    }
 };
 ?>
 
@@ -15,11 +43,24 @@ new class extends Component
     <div class="relative flex h-full w-full max-w-lg flex-col gap-6 overflow-y-auto bg-white p-6 shadow-xl dark:bg-zinc-800">
         <div class="flex items-start justify-between gap-4">
             <div class="flex-1">
-                <flux:heading size="xl">{{ $card->title }}</flux:heading>
+                <input
+                    wire:model.live.blur="title"
+                    x-on:keydown.enter="$el.blur()"
+                    class="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-xl font-semibold text-zinc-800 hover:border-zinc-200 focus:border-zinc-300 focus:outline-none dark:text-white dark:hover:border-zinc-600"
+                    aria-label="{{ __('Title') }}"
+                />
+                <flux:error name="title" />
                 <flux:text class="mt-1">{{ __('In') }} <strong>{{ $card->column->name }}</strong></flux:text>
             </div>
 
             <flux:button variant="ghost" icon="x-mark" wire:click="$parent.closeCard()" :aria-label="__('Close')" />
         </div>
+
+        <form wire:submit="saveDescription" class="flex flex-col gap-2">
+            <flux:textarea wire:model="description" :label="__('Description')" rows="4" :placeholder="__('Add more detail…')" />
+            <div>
+                <flux:button type="submit" size="sm" variant="primary">{{ __('Save') }}</flux:button>
+            </div>
+        </form>
     </div>
 </div>
