@@ -308,6 +308,35 @@ new #[Title('Board')] class extends Component
 
     @php($canEdit = auth()->user()->can('update', $board))
 
+    <div class="flex flex-wrap items-center gap-2">
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" size="sm" :placeholder="__('Search cards')" class="max-w-56" clearable />
+
+        <flux:select wire:model.live="label" size="sm" class="max-w-40">
+            <flux:select.option value="">{{ __('Any label') }}</flux:select.option>
+            @foreach ($board->labels as $boardLabel)
+                <flux:select.option :value="$boardLabel->id">{{ $boardLabel->name }}</flux:select.option>
+            @endforeach
+        </flux:select>
+
+        <flux:select wire:model.live="person" size="sm" class="max-w-40">
+            <flux:select.option value="">{{ __('Anyone') }}</flux:select.option>
+            @foreach ($board->members as $member)
+                <flux:select.option :value="$member->id">{{ $member->name }}</flux:select.option>
+            @endforeach
+        </flux:select>
+
+        <flux:select wire:model.live="due" size="sm" class="max-w-40">
+            <flux:select.option value="">{{ __('Any due date') }}</flux:select.option>
+            <flux:select.option value="overdue">{{ __('Overdue') }}</flux:select.option>
+            <flux:select.option value="week">{{ __('Due this week') }}</flux:select.option>
+            <flux:select.option value="none">{{ __('No due date') }}</flux:select.option>
+        </flux:select>
+
+        @if ($this->filtering())
+            <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="clearFilters">{{ __('Clear') }}</flux:button>
+        @endif
+    </div>
+
     <div wire:sort.ghost="moveColumn" wire:sort:config="{ forceFallback: true, disabled: {{ $canEdit ? 'false' : 'true' }} }" class="flex items-start gap-4 overflow-x-auto pb-4 select-none">
         @foreach ($this->columns as $column)
             <div wire:key="column-{{ $column->id }}" wire:sort:item="{{ $column->id }}" class="flex w-56 shrink-0 flex-col gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-900">
