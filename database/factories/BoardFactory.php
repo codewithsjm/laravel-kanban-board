@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Board;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,7 +19,17 @@ class BoardFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'user_id' => User::factory(),
+            'name' => fake()->words(3, true),
+            'color' => fake()->randomElement(['blue', 'emerald', 'amber', 'rose', 'violet']),
         ];
+    }
+
+    /**
+     * The owner is always a member too.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(fn (Board $board) => $board->members()->attach($board->user_id));
     }
 }

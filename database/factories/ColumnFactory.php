@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Board;
 use App\Models\Column;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -18,7 +19,9 @@ class ColumnFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'board_id' => Board::factory(),
+            'name' => fake()->randomElement(['To do', 'Doing', 'Review', 'Done']),
+            'position' => 0,
         ];
     }
 }
