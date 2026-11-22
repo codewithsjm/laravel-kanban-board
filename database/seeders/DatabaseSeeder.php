@@ -48,11 +48,11 @@ class DatabaseSeeder extends Seeder
             $coffee->labels()->create(['name' => $name, 'color' => $color]);
         }
 
-        $this->card($coffee, 'Design the home page', ['Design'], due: 3,
+        $this->card($coffee, 'Design the home page', ['Design'], due: 3, people: [$people['Daudi'], $people['Halima']],
             description: 'Hero photo of the farm, the three coffees, and a "Buy now" button.');
-        $this->card($coffee, 'Set up M-Pesa payments', ['Payments', 'Urgent'], due: -1,
+        $this->card($coffee, 'Set up M-Pesa payments', ['Payments', 'Urgent'], due: -1, people: [$people['Joseph']],
             description: 'Lipa Na M-Pesa till for the online shop. Test with a small order first.');
-        $this->card($coffee, 'Write the About us page', ['Content'], due: 7);
+        $this->card($coffee, 'Write the About us page', ['Content'], due: 7, people: [$people['Neema']]);
         $this->card($coffee, 'Swahili translation', ['Content']);
         $this->card($coffee, 'Logo in three sizes', ['Design']);
 
@@ -80,12 +80,14 @@ class DatabaseSeeder extends Seeder
      * Labels, a due date (days from today) and a description for one of the board's cards.
      *
      * @param  array<int, string>  $labels
+     * @param  array<int, User>  $people
      */
-    private function card(Board $board, string $title, array $labels = [], ?int $due = null, ?string $description = null): void
+    private function card(Board $board, string $title, array $labels = [], ?int $due = null, ?string $description = null, array $people = []): void
     {
         $card = $board->cards()->where('cards.title', $title)->sole();
         $card->update(['due_on' => $due === null ? null : today()->addDays($due), 'description' => $description]);
         $card->labels()->attach($board->labels()->whereIn('name', $labels)->pluck('id'));
+        $card->assignees()->attach(array_map(fn (User $user) => $user->id, $people));
     }
 
     /**

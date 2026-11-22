@@ -44,6 +44,16 @@ class Card extends Model
         return $this->belongsToMany(Label::class)->orderBy('name');
     }
 
+    /**
+     * The members working on this card.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function assignees(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->orderBy('name');
+    }
+
     /** @return HasMany<ChecklistItem, $this> */
     public function checklistItems(): HasMany
     {
