@@ -14,7 +14,7 @@ class BoardChanged implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public function __construct(public Board $board) {}
+    public function __construct(public Board $board, public ?string $message = null) {}
 
     /**
      * Everyone looking at this board listens on its private channel.
@@ -35,6 +35,6 @@ class BoardChanged implements ShouldBroadcastNow
      */
     public function broadcastWith(): array
     {
-        return ['board' => $this->board->id];
+        return ['board' => $this->board->id, 'message' => $this->message];
     }
 }

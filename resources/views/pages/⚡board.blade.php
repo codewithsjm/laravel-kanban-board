@@ -7,6 +7,7 @@ use App\Models\Board;
 use App\Models\Card;
 use App\Models\Column;
 use App\Models\User;
+use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -85,8 +86,12 @@ new #[Title('Board')] class extends Component
      * Someone else changed the board: Reverb tells Echo, Echo tells Livewire, and handling it re-renders the board.
      */
     #[On('echo-private:board.{board.id},BoardChanged')]
-    public function boardChanged(): void
+    public function boardChanged(array $event = []): void
     {
+        if ($event['message'] ?? null) {
+            Flux::toast($event['message'], duration: 4000);
+        }
+
         unset($this->openCard);
         $this->board->load('members');
         $this->version++;
