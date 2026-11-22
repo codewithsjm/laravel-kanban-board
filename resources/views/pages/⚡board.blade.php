@@ -61,6 +61,16 @@ new #[Title('Board')] class extends Component
         broadcast(new BoardChanged($this->board))->toOthers();
     }
 
+    /**
+     * Someone else changed the board: Reverb tells Echo, Echo tells Livewire, and handling it re-renders the board.
+     */
+    #[On('echo-private:board.{board.id},BoardChanged')]
+    public function boardChanged(): void
+    {
+        unset($this->openCard);
+        $this->board->load('members');
+    }
+
     #[On('card-updated')]
     public function refreshBoard(): void
     {
