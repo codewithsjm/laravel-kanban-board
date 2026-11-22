@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Board;
-use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -31,10 +30,9 @@ new #[Title('Boards')] class extends Component
     {
         $this->validate();
 
-        Board::createFor(auth()->user(), $this->name, $this->color);
+        $board = Board::createFor(auth()->user(), $this->name, $this->color);
 
-        $this->reset('name', 'color');
-        Flux::modal('new-board')->close();
+        $this->redirectRoute('boards.show', $board, navigate: true);
     }
 };
 ?>
@@ -53,7 +51,7 @@ new #[Title('Boards')] class extends Component
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         @forelse ($this->boards as $board)
-            <div wire:key="board-{{ $board->id }}" class="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+            <a href="{{ route('boards.show', $board) }}" wire:navigate wire:key="board-{{ $board->id }}" class="overflow-hidden rounded-xl border border-zinc-200 bg-white transition hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900">
                 <div class="h-16 {{ $board->swatch() }}"></div>
                 <div class="flex flex-col gap-3 p-4">
                     <flux:heading size="lg">{{ $board->name }}</flux:heading>
@@ -67,7 +65,7 @@ new #[Title('Boards')] class extends Component
                         @endforeach
                     </flux:avatar.group>
                 </div>
-            </div>
+            </a>
         @empty
             <flux:text>{{ __('No boards yet. Create your first one.') }}</flux:text>
         @endforelse
