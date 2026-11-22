@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
             $people[strtok($name, ' ')] = User::factory()->create(['name' => $name, 'email' => $email]);
         }
 
-        $this->board($people['Neema'], 'Kilimanjaro Coffee website', 'emerald', [
+        $coffee = $this->board($people['Neema'], 'Kilimanjaro Coffee website', 'emerald', [
             $people['Daudi'], $people['Halima'], $people['Joseph'], $people['Rehema'],
         ], [
             'To do' => ['Write the About us page', 'Photos of the farm in Moshi', 'Set up M-Pesa payments', 'Swahili translation'],
@@ -40,6 +40,18 @@ class DatabaseSeeder extends Seeder
             'Review' => ['Logo in three sizes'],
             'Done' => ['Buy the domain', 'Kick-off meeting in Moshi'],
         ]);
+
+        foreach (['Design' => 'violet', 'Content' => 'blue', 'Payments' => 'amber', 'Urgent' => 'rose'] as $name => $color) {
+            $coffee->labels()->create(['name' => $name, 'color' => $color]);
+        }
+
+        $this->card($coffee, 'Design the home page', ['Design'], due: 3,
+            description: 'Hero photo of the farm, the three coffees, and a "Buy now" button.');
+        $this->card($coffee, 'Set up M-Pesa payments', ['Payments', 'Urgent'], due: -1,
+            description: 'Lipa Na M-Pesa till for the online shop. Test with a small order first.');
+        $this->card($coffee, 'Write the About us page', ['Content'], due: 7);
+        $this->card($coffee, 'Swahili translation', ['Content']);
+        $this->card($coffee, 'Logo in three sizes', ['Design']);
 
         $this->board($people['Neema'], 'Sabasaba stand 2027', 'amber', [$people['Halima'], $people['Salma']], [
             'To do' => ['Book the stand', 'Print the banners'],
@@ -52,6 +64,18 @@ class DatabaseSeeder extends Seeder
             'Doing' => ['Sign the lease'],
             'Done' => [],
         ]);
+    }
+
+    /**
+     * Labels, a due date (days from today) and a description for one of the board's cards.
+     *
+     * @param  array<int, string>  $labels
+     */
+    private function card(Board $board, string $title, array $labels = [], ?int $due = null, ?string $description = null): void
+    {
+        $card = $board->cards()->where('cards.title', $title)->sole();
+        $card->update(['due_on' => $due === null ? null : today()->addDays($due), 'description' => $description]);
+        $card->labels()->attach($board->labels()->whereIn('name', $labels)->pluck('id'));
     }
 
     /**
