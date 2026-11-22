@@ -25,8 +25,8 @@ new #[Title('Board')] class extends Component
 
     public function mount(): void
     {
-        // Only the board's members may open it.
-        abort_unless($this->board->hasMember(auth()->user()), 403);
+        // Only the board's members may open it: BoardPolicy::view.
+        $this->authorize('view', $this->board);
     }
 
     /** @return Collection<int, Column> */
@@ -59,6 +59,7 @@ new #[Title('Board')] class extends Component
 
     public function addCard(int $columnId): void
     {
+        $this->authorize('update', $this->board);
         $this->validate(["newCard.$columnId" => 'required|string|max:120'], attributes: ["newCard.$columnId" => 'title']);
 
         $column = $this->board->columns()->findOrFail($columnId);
@@ -72,6 +73,7 @@ new #[Title('Board')] class extends Component
 
     public function addColumn(): void
     {
+        $this->authorize('update', $this->board);
         $this->validate(['newColumn' => 'required|string|max:40'], attributes: ['newColumn' => 'name']);
 
         $this->board->columns()->create([
@@ -87,11 +89,13 @@ new #[Title('Board')] class extends Component
      */
     public function moveColumn(int $columnId, int $position): void
     {
+        $this->authorize('update', $this->board);
         $this->board->moveColumn($this->board->columns()->findOrFail($columnId), $position);
     }
 
     public function moveCard(int $cardId, int $position, int $columnId): void
     {
+        $this->authorize('update', $this->board);
         $card = $this->board->cards()->findOrFail($cardId);
         $column = $this->board->columns()->findOrFail($columnId);
 
@@ -100,6 +104,7 @@ new #[Title('Board')] class extends Component
 
     public function renameColumn(int $columnId, string $name): void
     {
+        $this->authorize('update', $this->board);
         $name = trim($name);
 
         if ($name !== '' && mb_strlen($name) <= 40) {
@@ -123,13 +128,15 @@ new #[Title('Board')] class extends Component
         </flux:avatar.group>
     </div>
 
-    <div wire:sort.ghost="moveColumn" wire:sort:config="{ forceFallback: true }" class="flex items-start gap-4 overflow-x-auto pb-4 select-none">
+    @php($canEdit = auth()->user()->can('update', $board))
+
+    <div wire:sort.ghost="moveColumn" wire:sort:config="{ forceFallback: true, disabled: {{ $canEdit ? 'false' : 'true' }} }" class="flex items-start gap-4 overflow-x-auto pb-4 select-none">
         @foreach ($this->columns as $column)
             <div wire:key="column-{{ $column->id }}" wire:sort:item="{{ $column->id }}" class="flex w-56 shrink-0 flex-col gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-900">
                 <div wire:sort:handle x-data="{ editing: false, name: @js($column->name) }" class="flex cursor-grab items-center justify-between gap-2 px-1">
                     <h3
                         x-show="! editing"
-                        x-on:dblclick="editing = true; $nextTick(() => $refs.name.select())"
+                        x-on:dblclick="if (@js($canEdit)) { editing = true; $nextTick(() => $refs.name.select()) }"
                         class="cursor-text text-sm font-semibold text-zinc-800 dark:text-white"
                         title="{{ __('Double-click to rename') }}"
                     >
@@ -150,7 +157,7 @@ new #[Title('Board')] class extends Component
 
                 <div
                     wire:sort.ghost="moveCard"
-                    wire:sort:config="{ forceFallback: true }"
+                    wire:sort:config="{ forceFallback: true, disabled: {{ $canEdit ? 'false' : 'true' }} }"
                     wire:sort:group="cards"
                     wire:sort:group-id="{{ $column->id }}"
                     class="flex min-h-10 flex-col gap-2"
@@ -201,6 +208,7 @@ new #[Title('Board')] class extends Component
                     @endforeach
                 </div>
 
+                @if ($canEdit)
                 <div x-data="{ adding: false }" wire:sort:ignore>
                     <form x-show="adding" x-cloak wire:submit="addCard({{ $column->id }})" class="flex flex-col gap-2">
                         <flux:input wire:model="newCard.{{ $column->id }}" :placeholder="__('Card title')" x-on:keydown.escape="adding = false" />
@@ -222,13 +230,16 @@ new #[Title('Board')] class extends Component
                         {{ __('Add a card') }}
                     </flux:button>
                 </div>
+                @endif
             </div>
         @endforeach
 
+        @if ($canEdit)
         <form wire:submit="addColumn" class="flex w-56 shrink-0 flex-col gap-2 rounded-xl border border-dashed border-zinc-300 p-3 dark:border-zinc-700">
             <flux:input wire:model="newColumn" :placeholder="__('New column')" icon="plus" />
             <flux:error name="newColumn" />
         </form>
+        @endif
     </div>
 
     @if ($this->openCard)
