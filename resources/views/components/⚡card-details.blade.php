@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Board;
 use App\Models\Card;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -16,6 +17,10 @@ new class extends Component
 
     #[Validate('nullable|date')]
     public ?string $dueOn = null;
+
+    public string $labelName = '';
+
+    public string $labelColor = 'blue';
 
     public function mount(): void
     {
@@ -44,6 +49,20 @@ new class extends Component
         $label = $this->card->column->board->labels()->findOrFail($labelId);
 
         $this->card->labels()->toggle($label);
+        $this->dispatch('card-updated');
+    }
+
+    public function addLabel(): void
+    {
+        $this->validate([
+            'labelName' => 'required|string|max:30',
+            'labelColor' => 'required|in:'.implode(',', array_keys(Board::COLORS)),
+        ], attributes: ['labelName' => 'label']);
+
+        $label = $this->card->column->board->labels()->create(['name' => $this->labelName, 'color' => $this->labelColor]);
+        $this->card->labels()->attach($label);
+
+        $this->reset('labelName', 'labelColor');
         $this->dispatch('card-updated');
     }
 
@@ -94,6 +113,20 @@ new class extends Component
                     </button>
                 @endforeach
             </div>
+
+            <form wire:submit="addLabel" class="flex items-center gap-2">
+                <flux:input wire:model="labelName" size="sm" :placeholder="__('New label')" class="max-w-40" />
+                @foreach (Board::COLORS as $key => $swatch)
+                    <button
+                        type="button"
+                        wire:click="$set('labelColor', '{{ $key }}')"
+                        aria-label="{{ $key }}"
+                        @class(["size-5 rounded-full $swatch", 'ring-2 ring-zinc-900 ring-offset-1 dark:ring-white' => $labelColor === $key])
+                    ></button>
+                @endforeach
+                <flux:button type="submit" size="sm">{{ __('Add') }}</flux:button>
+            </form>
+            <flux:error name="labelName" />
         </div>
 
         <div class="w-48">
