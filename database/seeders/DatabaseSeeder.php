@@ -53,6 +53,13 @@ class DatabaseSeeder extends Seeder
         $this->card($coffee, 'Swahili translation', ['Content']);
         $this->card($coffee, 'Logo in three sizes', ['Design']);
 
+        $home = $coffee->cards()->where('cards.title', 'Design the home page')->sole();
+        foreach (['Hero photo of the farm', 'The three coffees', 'Buy now button', 'Mobile layout'] as $position => $body) {
+            $home->checklistItems()->create(['body' => $body, 'done' => $position < 2, 'position' => $position]);
+        }
+        $home->comments()->create(['user_id' => $people['Halima']->id, 'body' => 'Use the photos from our trip to Moshi.']);
+        $home->comments()->create(['user_id' => $people['Daudi']->id, 'body' => "I'll have a first version by Thursday."]);
+
         $this->board($people['Neema'], 'Sabasaba stand 2027', 'amber', [$people['Halima'], $people['Salma']], [
             'To do' => ['Book the stand', 'Print the banners'],
             'Doing' => ['Plan the giveaways'],

@@ -35,7 +35,7 @@ new #[Title('Board')] class extends Component
     {
         return $this->board->columns()->with(['cards' => fn ($cards) => $cards
             ->with('labels')
-            ->withCount(['checklistItems', 'checklistItems as done_items_count' => fn ($items) => $items->where('done', true)]),
+            ->withCount(['comments', 'checklistItems', 'checklistItems as done_items_count' => fn ($items) => $items->where('done', true)]),
         ])->get();
     }
 
@@ -187,6 +187,13 @@ new #[Title('Board')] class extends Component
                                     ])>
                                         <flux:icon.check-circle variant="micro" />
                                         {{ $card->done_items_count }}/{{ $card->checklist_items_count }}
+                                    </div>
+                                @endif
+
+                                @if ($card->comments_count)
+                                    <div class="mt-2 inline-flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                        <flux:icon.chat-bubble-left variant="micro" />
+                                        {{ $card->comments_count }}
                                     </div>
                                 @endif
                             </div>
