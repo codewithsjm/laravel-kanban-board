@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Role;
+use App\Events\BoardChanged;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Column;
@@ -52,16 +53,31 @@ new #[Title('Board')] class extends Component
         return $this->cardId ? $this->board->cards()->find($this->cardId) : null;
     }
 
+    /**
+     * Tell everyone else on this board that it changed. toOthers(): not back to this browser.
+     */
+    private function changed(): void
+    {
+        broadcast(new BoardChanged($this->board))->toOthers();
+    }
+
     #[On('card-updated')]
     public function refreshBoard(): void
     {
-        // Nothing to do: handling the event re-renders the board.
+        // Re-rendering shows the panel's change here; the others hear about it from Reverb.
+        $this->changed();
     }
 
-    #[On('card-closed')]
     public function closeCard(): void
     {
         $this->cardId = null;
+    }
+
+    #[On('card-deleted')]
+    public function cardDeleted(): void
+    {
+        $this->closeCard();
+        $this->changed();
     }
 
     public function addCard(int $columnId): void
@@ -76,6 +92,7 @@ new #[Title('Board')] class extends Component
         ]);
 
         $this->newCard[$columnId] = '';
+        $this->changed();
     }
 
     public function addColumn(): void
@@ -89,6 +106,7 @@ new #[Title('Board')] class extends Component
         ]);
 
         $this->reset('newColumn');
+        $this->changed();
     }
 
     /**
@@ -113,6 +131,7 @@ new #[Title('Board')] class extends Component
 
         $this->board->members()->attach($user, ['role' => $this->inviteRole]);
         $this->board->load('members');
+        $this->changed();
         $this->reset('inviteEmail', 'inviteRole');
     }
 
@@ -125,6 +144,7 @@ new #[Title('Board')] class extends Component
 
         $this->board->members()->updateExistingPivot($userId, ['role' => $role]);
         $this->board->load('members');
+        $this->changed();
     }
 
     public function removeMember(int $userId): void
@@ -134,12 +154,14 @@ new #[Title('Board')] class extends Component
 
         $this->board->members()->detach($userId);
         $this->board->load('members');
+        $this->changed();
     }
 
     public function moveColumn(int $columnId, int $position): void
     {
         $this->authorize('update', $this->board);
         $this->board->moveColumn($this->board->columns()->findOrFail($columnId), $position);
+        $this->changed();
     }
 
     public function moveCard(int $cardId, int $position, int $columnId): void
@@ -149,6 +171,7 @@ new #[Title('Board')] class extends Component
         $column = $this->board->columns()->findOrFail($columnId);
 
         $card->moveTo($column, $position);
+        $this->changed();
     }
 
     public function renameColumn(int $columnId, string $name): void
@@ -158,6 +181,7 @@ new #[Title('Board')] class extends Component
 
         if ($name !== '' && mb_strlen($name) <= 40) {
             $this->board->columns()->findOrFail($columnId)->update(['name' => $name]);
+            $this->changed();
         }
     }
 };

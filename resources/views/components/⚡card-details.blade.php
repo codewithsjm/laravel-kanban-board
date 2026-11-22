@@ -145,7 +145,7 @@ new class extends Component
         $this->card->delete();
         $column->renumber($column->cards()->pluck('id'));
 
-        $this->dispatch('card-closed');
+        $this->dispatch('card-deleted');
     }
 };
 ?>

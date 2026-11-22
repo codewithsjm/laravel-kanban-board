@@ -68,7 +68,7 @@ test('deleting a card closes the panel and closes the gap', function () {
 
     Livewire::actingAs($this->neema)->test('card-details', ['card' => $this->card])
         ->call('delete')
-        ->assertDispatched('card-closed');
+        ->assertDispatched('card-deleted');
 
     expect($column->cards()->pluck('position', 'title')->all())->toBe(['Coffee shop menu' => 0]);
 });
