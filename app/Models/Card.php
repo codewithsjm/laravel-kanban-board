@@ -50,6 +50,12 @@ class Card extends Model
         return $this->hasMany(ChecklistItem::class)->orderBy('position');
     }
 
+    /** @return HasMany<Comment, $this> */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class)->latest();
+    }
+
     /**
      * Put this card in a column (the same one or another), at a position counted from 0.
      */
