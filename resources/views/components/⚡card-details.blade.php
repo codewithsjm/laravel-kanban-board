@@ -22,6 +22,8 @@ new class extends Component
 
     public string $labelColor = 'blue';
 
+    public string $newItem = '';
+
     public function mount(): void
     {
         $this->title = $this->card->title;
@@ -70,6 +72,34 @@ new class extends Component
     {
         $this->validateOnly('description');
         $this->card->update(['description' => $this->description ?: null]);
+        $this->dispatch('card-updated');
+    }
+
+    public function addItem(): void
+    {
+        $this->validate(['newItem' => 'required|string|max:200'], attributes: ['newItem' => 'item']);
+
+        $this->card->checklistItems()->create([
+            'body' => $this->newItem,
+            'position' => $this->card->checklistItems()->count(),
+        ]);
+
+        $this->reset('newItem');
+        $this->dispatch('card-updated');
+    }
+
+    public function toggleItem(int $itemId): void
+    {
+        $item = $this->card->checklistItems()->findOrFail($itemId);
+        $item->update(['done' => ! $item->done]);
+
+        $this->dispatch('card-updated');
+    }
+
+    public function removeItem(int $itemId): void
+    {
+        $this->card->checklistItems()->findOrFail($itemId)->delete();
+
         $this->dispatch('card-updated');
     }
 
@@ -148,6 +178,37 @@ new class extends Component
                 <flux:button type="submit" size="sm" variant="primary">{{ __('Save') }}</flux:button>
             </div>
         </form>
+
+        @php($items = $card->checklistItems)
+        <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <flux:label>{{ __('Checklist') }}</flux:label>
+                @if ($items->isNotEmpty())
+                    <flux:text size="sm">{{ $items->where('done', true)->count() }}/{{ $items->count() }}</flux:text>
+                @endif
+            </div>
+
+            @if ($items->isNotEmpty())
+                <div class="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+                    <div class="h-full rounded-full bg-emerald-500 transition-all" style="width: {{ round($items->where('done', true)->count() / $items->count() * 100) }}%"></div>
+                </div>
+            @endif
+
+            <div class="flex flex-col gap-1">
+                @foreach ($items as $item)
+                    <div wire:key="item-{{ $item->id }}" class="group flex items-center gap-3 rounded-md px-1 py-1 hover:bg-zinc-50 dark:hover:bg-zinc-700/50">
+                        <flux:checkbox :checked="$item->done" wire:click="toggleItem({{ $item->id }})" />
+                        <span @class(['flex-1 text-sm', 'text-zinc-400 line-through' => $item->done, 'text-zinc-800 dark:text-white' => ! $item->done])>{{ $item->body }}</span>
+                        <flux:button size="xs" variant="ghost" icon="x-mark" class="opacity-0 group-hover:opacity-100" wire:click="removeItem({{ $item->id }})" :aria-label="__('Remove')" />
+                    </div>
+                @endforeach
+            </div>
+
+            <form wire:submit="addItem">
+                <flux:input wire:model="newItem" size="sm" icon="plus" :placeholder="__('Add an item')" />
+                <flux:error name="newItem" />
+            </form>
+        </div>
 
         <div class="mt-auto border-t border-zinc-200 pt-4 dark:border-zinc-700">
             <flux:button variant="danger" size="sm" icon="trash" wire:click="delete" wire:confirm="{{ __('Delete this card?') }}">
