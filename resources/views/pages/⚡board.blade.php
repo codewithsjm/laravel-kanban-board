@@ -95,7 +95,7 @@ new #[Title('Board')] class extends Component
         </flux:avatar.group>
     </div>
 
-    <div wire:sort="moveColumn" class="flex items-start gap-4 overflow-x-auto pb-4">
+    <div wire:sort.ghost="moveColumn" wire:sort:config="{ forceFallback: true }" class="flex items-start gap-4 overflow-x-auto pb-4 select-none">
         @foreach ($this->columns as $column)
             <div wire:key="column-{{ $column->id }}" wire:sort:item="{{ $column->id }}" class="flex w-56 shrink-0 flex-col gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-900">
                 <div wire:sort:handle x-data="{ editing: false, name: @js($column->name) }" class="flex cursor-grab items-center justify-between gap-2 px-1">
@@ -121,7 +121,8 @@ new #[Title('Board')] class extends Component
                 </div>
 
                 <div
-                    wire:sort="moveCard"
+                    wire:sort.ghost="moveCard"
+                    wire:sort:config="{ forceFallback: true }"
                     wire:sort:group="cards"
                     wire:sort:group-id="{{ $column->id }}"
                     class="flex min-h-10 flex-col gap-2"

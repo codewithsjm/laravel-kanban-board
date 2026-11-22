@@ -69,3 +69,11 @@ select:focus[data-flux-control] {
 [x-cloak] {
     display: none !important;
 }
+
+.sortable-ghost {
+    @apply opacity-40 outline-2 outline-dashed outline-accent;
+}
+
+.sortable-fallback {
+    @apply rotate-2 shadow-xl;
+}
