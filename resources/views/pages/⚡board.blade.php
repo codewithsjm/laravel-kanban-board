@@ -14,6 +14,8 @@ new #[Title('Board')] class extends Component
     /** @var array<int, string> The title being typed in each column, by column id. */
     public array $newCard = [];
 
+    public string $newColumn = '';
+
     public function mount(): void
     {
         // Only the board's members may open it.
@@ -38,6 +40,18 @@ new #[Title('Board')] class extends Component
         ]);
 
         $this->newCard[$columnId] = '';
+    }
+
+    public function addColumn(): void
+    {
+        $this->validate(['newColumn' => 'required|string|max:40'], attributes: ['newColumn' => 'name']);
+
+        $this->board->columns()->create([
+            'name' => $this->newColumn,
+            'position' => $this->board->columns()->count(), // on the right
+        ]);
+
+        $this->reset('newColumn');
     }
 };
 ?>
@@ -95,5 +109,10 @@ new #[Title('Board')] class extends Component
                 </div>
             </div>
         @endforeach
+
+        <form wire:submit="addColumn" class="flex w-56 shrink-0 flex-col gap-2 rounded-xl border border-dashed border-zinc-300 p-3 dark:border-zinc-700">
+            <flux:input wire:model="newColumn" :placeholder="__('New column')" icon="plus" />
+            <flux:error name="newColumn" />
+        </form>
     </div>
 </div>
