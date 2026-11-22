@@ -35,3 +35,26 @@ test('only members may listen to a board', function () {
         ->and($canListen($rehema, $board))->toBeTruthy()
         ->and($canListen(User::factory()->create(), $board))->toBeFalsy();
 });
+
+test('joining the presence channel tells the others who you are', function () {
+    $neema = User::factory()->create(['name' => 'Neema Mushi']);
+    $board = Board::createFor($neema, 'Kilimanjaro Coffee website');
+
+    $join = Broadcast::driver()->getChannels()->get('board.{board}');
+
+    expect($join($neema, $board))->toBe(['id' => $neema->id, 'name' => 'Neema Mushi', 'initials' => 'NM']);
+});
+
+test('an open card shows changes made by someone else', function () {
+    $neema = User::factory()->create();
+    $board = Board::createFor($neema, 'Kilimanjaro Coffee website');
+    $card = $board->columns->first()->cards()->create(['title' => 'Coffee shop menu']);
+
+    $page = Livewire::actingAs($neema)->test('pages::board', ['board' => $board])->set('cardId', $card->id);
+
+    $card->update(['title' => 'Coffee shop menu, in Swahili too']); // Daudi, in another browser
+
+    $page->call('boardChanged')
+        ->assertSet('version', 1)
+        ->assertSee('Coffee shop menu, in Swahili too');
+});
