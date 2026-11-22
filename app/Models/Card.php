@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['title', 'description', 'due_on', 'position'])]
 class Card extends Model
@@ -28,5 +29,26 @@ class Card extends Model
     public function column(): BelongsTo
     {
         return $this->belongsTo(Column::class);
+    }
+
+    /**
+     * Put this card in a column (the same one or another), at a position counted from 0.
+     */
+    public function moveTo(Column $column, int $position): void
+    {
+        DB::transaction(function () use ($column, $position) {
+            $from = $this->column;
+            $this->column()->associate($column)->save();
+
+            // The cards already there, with this one slotted in at its new position.
+            $ids = $column->cards()->whereKeyNot($this->id)->pluck('id');
+            $ids->splice($position, 0, [$this->id]);
+            $column->renumber($ids);
+
+            // The column it left closes the gap.
+            if ($from->isNot($column)) {
+                $from->renumber($from->cards()->pluck('id'));
+            }
+        });
     }
 }
