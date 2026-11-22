@@ -62,6 +62,24 @@ class Board extends Model
         return $this->hasMany(Column::class)->orderBy('position');
     }
 
+    /** @return HasMany<Activity, $this> */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class)->latest()->latest('id');
+    }
+
+    /**
+     * Write down what someone did on this board.
+     */
+    public function log(User $user, string $description, ?Card $card = null): Activity
+    {
+        return $this->activities()->create([
+            'user_id' => $user->id,
+            'card_id' => $card?->id,
+            'description' => $description,
+        ]);
+    }
+
     /** @return HasMany<Label, $this> */
     public function labels(): HasMany
     {
